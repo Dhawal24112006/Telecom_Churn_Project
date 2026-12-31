@@ -1,0 +1,31 @@
+{
+  "rows": 3150,
+  "columns": 14,
+  "repeated_rows": 300,
+  "features": 10,
+  "distinct_profiles": 2826,
+  "positives": 495,
+  "prevalence": 0.15714285714285714,
+  "train": 2515,
+  "test": 635,
+  "train_positive": 394,
+  "test_positive": 101,
+  "shared_profiles": 0,
+  "selected": "Forest",
+  "threshold": 0.58,
+  "references": {
+    "Complains": "0",
+    "Age Group": "1",
+    "Tariff Plan": "1"
+  },
+  "sd": {
+    "Call Failure": 7.281481308126214,
+    "Subscription Length": 8.502772941246777,
+    "Charge Amount": 1.4780349345149475,
+    "Seconds of Use": 4211.596430973395,
+    "Frequency of use": 57.56469638182689,
+    "Frequency of SMS": 113.73278130251971,
+    "Distinct Called Numbers": 17.25672299642969
+  },
+  "intercept": -3.738840271778335
+}

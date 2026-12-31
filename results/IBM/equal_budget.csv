@@ -1,0 +1,5 @@
+strategy,contacts,churners,quantity
+Random sample,282,74.85308729595458,Expected
+Monthly contracts only,282,120.02328589909445,Expected
+Logistic regression,282,187.0,Observed
+Random forest,282,192.0,Observed

@@ -1,0 +1,257 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{helvet,booktabs,graphicx}
+\graphicspath{{../figures/publication/}}
+\definecolor{ink}{HTML}{132E47}
+\definecolor{sea}{HTML}{007771}
+\definecolor{rust}{HTML}{AD421F}
+\definecolor{mute}{HTML}{435F74}
+\definecolor{mint}{HTML}{71E0CE}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=sea}
+\setbeamercolor{footline}{fg=mute}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{4mm}\usebeamerfont{frametitle}\insertframetitle\par\vspace{1mm}}
+\setbeamertemplate{footline}{\hbox to\paperwidth{\hspace{8mm}\fontsize{7.2}{8}\selectfont Dhawal\enspace / \enspace EE24BTECH11015\hfill Telecom customer churn\hfill\textbf{\insertframenumber\enspace / \enspace 12}\hspace{8mm}}\vspace{3mm}}
+\setlength{\parskip}{4pt}
+\AtBeginEnvironment{column}{\setlength{\parskip}{3pt}}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\renewcommand{\arraystretch}{1.23}
+\newcommand{\key}[1]{{\color{sea}\bfseries #1}}
+\newcommand{\take}[1]{\par\vspace{2mm}{\color{sea}\bfseries #1\par}}
+\newcommand{\noteof}[1]{\par\vspace{1.2mm}{\fontsize{8.1}{9.5}\selectfont\color{mute}#1\par}}
+\newcommand{\topic}[1]{{\small\color{sea}\bfseries #1\par}}
+\newcommand{\plot}[1]{\includegraphics[width=\linewidth]{#1.pdf}}
+\title{Predicting Customer Churn in a Telecom Company Using Classification}
+\author{Dhawal}
+\date{2026}
+\begin{document}
+{
+\setbeamercolor{background canvas}{bg=ink}
+\begin{frame}[plain]
+\color{white}
+{\small\bfseries\color{mint} MACHINE LEARNING TERM PROJECT \quad / \quad 2026\par}
+\vspace{6mm}
+{\fontsize{22}{25}\selectfont\bfseries Predicting customer churn in a\\telecom company using classification\par}
+\vspace{5mm}
+{\large If a team can call one customer in five,\\ who should be on the list?\par}
+\vspace{4mm}
+{\color{mint}\bfseries Dhawal \quad / \quad EE24BTECH11015\par}
+\end{frame}
+}
+
+\begin{frame}{A monthly contract gives only part of the answer}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.53\linewidth}
+\topic{Churn rate by contract}
+\plot{contracts}
+\noteof{IBM development sample. The groups contain 3,102 monthly, 1,173 annual and 1,359 longer contracts.}
+\end{column}
+\begin{column}{.425\linewidth}
+Churn means a customer leaves the service. I modelled the outcome as either \textbf{left} or \textbf{stayed}.
+
+Monthly subscribers left most often. Yet \textbf{1,776 of 3,102} stayed.
+
+With limited time for calls, how should a retention team choose among those customers?
+\end{column}
+\end{columns}
+\take{Can a model beat a contract rule on the same call budget?}
+\end{frame}
+
+\begin{frame}{Two datasets answer different questions}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+&\textbf{IBM telecom sample}&\textbf{UCI Iranian Churn}\\\midrule
+Customer accounts&7,043&3,150\\
+Churners&1,869 (26.54\%)&495 (15.71\%)\\
+Development and test rows&5,634 and 1,409&2,515 and 635\\
+Predictors before encoding&19&10\\\bottomrule
+\end{tabular*}
+\vspace{2mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\topic{IBM records past departures}
+The fictional sample links contracts, tenure, services and bills to churn last month. The lead time is unknown.
+\end{column}
+\begin{column}{.48\linewidth}
+\topic{UCI allows advance warning}
+An operator recorded calls, messages and complaints over nine months, then measured churn at month twelve.
+\end{column}
+\end{columns}
+\noteof{I trained separate models for each dataset. Sources include \href{https://www.ibm.com/docs/en/cognos-analytics/12.1.x?topic=samples-telco-customer-churn}{IBM Cognos Analytics} and \href{https://doi.org/10.24432/C5JW3Z}{UCI Iranian Churn (2020)}.}
+\end{frame}
+
+\begin{frame}{How I kept test records out of training}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\linewidth}
+\topic{IBM customer accounts}
+I removed the account ID and converted total charges to numbers. All 11 blanks occurred at zero tenure, so I entered zero accrued charges.
+
+I reserved 20\% for testing and kept the churn rate similar in both sets.
+\end{column}
+\begin{column}{.48\linewidth}
+\topic{UCI operator records}
+I excluded activity status, the derived customer value and the duplicate age measure. I kept age group.
+
+The file contained 300 repeated rows. Grouping identical inputs kept each of the \textbf{2,826 profiles} on just one side of every split.
+\end{column}
+\end{columns}
+\vspace{2mm}
+\small\textbf{Within each of five validation folds,} I fitted the numeric scaler and category encoder on the training portion, then transformed the remaining records.
+\end{frame}
+
+\begin{frame}{How I compared the two classifiers}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\linewidth}
+\topic{Logistic regression}
+An L2 penalty with $C=1$ limits extreme coefficients. Odds ratios show how contract, tenure and service relate to churn.
+\end{column}
+\begin{column}{.48\linewidth}
+\topic{Random forest}
+I averaged 300 trees to allow interactions. Each tree had a maximum depth of eight and at least five observations per leaf.
+\end{column}
+\end{columns}
+\vspace{2mm}
+\textbf{Class imbalance.} Balanced weights gave churners and other customers equal total weight. I also fitted logistic regression without weights.
+
+\textbf{Model choice.} I preferred logistic regression for interpretation unless the forest improved mean validation ROC AUC by more than 0.005.
+
+\textbf{Call decisions.} I maximised validation F1 over 91 cutoffs from 0.05 to 0.95. I also compared both rankings with a fixed budget of one call per five accounts.
+\noteof{Ahmad et al. (2019) studied tree models for telecom churn. Sikri et al. (2024) compared ways to balance training data.}
+\end{frame}
+
+\begin{frame}{The forest gained more on the operator data}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+\textbf{Data}&\textbf{Balanced model}&\textbf{Validation AUC}&\textbf{Test AUC}&\textbf{Test AP}\\\midrule
+IBM&\key{Logistic regression}&0.8459&0.842&0.634\\
+IBM&Random forest&0.8475&0.846&0.656\\\midrule
+UCI&Logistic regression&0.9290&0.927&0.745\\
+UCI&\key{Random forest}&0.9679&0.973&0.872\\\bottomrule
+\end{tabular*}
+\vspace{2mm}
+
+The forest gained \textbf{0.0016} in mean validation AUC on IBM and \textbf{0.0389} on UCI. Only the UCI gain cleared the 0.005 margin. The selected models appear in green.
+
+ROC AUC measures how often a churner ranks above a customer who stayed. Average precision (AP) summarises how precise the list remains as it expands to include more churners.
+\noteof{The validation results average five folds. Test columns use customers reserved before fitting.}
+\end{frame}
+
+\begin{frame}{Class weighting changed how many people got a call}
+\small
+At a cutoff of 0.50, weighting the IBM logistic model found 86 more churners. It also flagged 178 more customers who stayed.
+\vspace{1mm}
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\textbf{Logistic fit}&\textbf{Cutoff}&\textbf{Calls}&\textbf{Found}&\textbf{Precision}&\textbf{Recall}&\textbf{F1}\\\midrule
+Unweighted&0.50&316&208&65.8\%&55.6\%&0.603\\
+Balanced&0.50&580&294&50.7\%&78.6\%&0.616\\\midrule
+Unweighted&0.29&552&285&51.6\%&76.2\%&0.616\\
+Balanced&0.56&531&279&52.5\%&74.6\%&0.617\\\bottomrule
+\end{tabular*}
+
+\take{After tuning each cutoff, the two F1 scores were almost identical.}
+\noteof{Precision is the share of calls that reach churners. Recall is the share of all 374 churners reached. F1 is their harmonic mean. The last two rows use cutoffs chosen on development data.}
+\end{frame}
+
+\begin{frame}{With 282 calls, logistic regression found 187 churners}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.55\linewidth}
+\plot{budget}
+\noteof{The first two bars show expected counts. The last two show actual churn labels on each model's list.}
+\end{column}
+\begin{column}{.41\linewidth}
+\small
+\topic{Where did the gain come from?}
+All 282 accounts on the logistic list had monthly contracts.
+
+Of those accounts, \textbf{66.3\%} churned. Among the 491 monthly accounts outside the list, \textbf{28.9\%} churned.
+
+The list missed all 45 churners on longer contracts.
+\end{column}
+\end{columns}
+\take{Ranking monthly accounts found 67 more churners than expected by sampling that group at random.}
+\end{frame}
+
+\begin{frame}{The forest found 18 more churners in 127 calls}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\topic{Precision across recall levels}
+\plot{UCI_precision}
+\noteof{With 127 calls, the forest reached 93 of 101 churners and logistic regression reached 75. The dotted line marks 15.9\% prevalence.}
+\end{column}
+\begin{column}{.48\linewidth}
+\topic{A separate decision at 0.58}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Actual & No call & Call\\\midrule
+Stayed &502&32\\
+Churned &8&\key{93}\\\bottomrule
+\end{tabular*}
+
+\vspace{1mm}The selected cutoff flagged 125 customers. Precision was 74.4\%, recall was 92.1\% and F1 was 0.823.
+
+Flagging complaints alone reached only 41 churners.
+\end{column}
+\end{columns}
+\noteof{In a separate test on 628 records, removing complaints reduced forest AP from 0.913 to 0.798. Both fits used the same revised split, grouped by the remaining inputs.}
+\end{frame}
+
+\begin{frame}{The IBM scores overstated the chance of leaving}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.52\linewidth}
+\plot{IBM_calibration}
+\noteof{Each point represents about 141 test accounts. The diagonal shows agreement between estimated and observed churn.}
+\end{column}
+\begin{column}{.435\linewidth}
+\small
+The mean balanced logistic score was \textbf{41.58\%}. Only \textbf{26.54\%} of test customers left.
+
+I fitted a calibration curve using predictions from the development folds. The adjusted mean was \key{26.71\%}.
+
+The Brier score fell from 0.1685 to 0.1381. Lower values mean smaller probability errors.
+\end{column}
+\end{columns}
+\take{Recalibration changed the estimates and kept the same call order.}
+\noteof{The calibration check follows Van Calster et al. (2019). The original decision thresholds use raw scores.}
+\end{frame}
+
+\begin{frame}{What the IBM model learned about contracts}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.55\linewidth}
+\plot{odds}
+\noteof{Balanced logistic regression. Values below one indicate lower fitted odds. The tenure increment is one standard deviation.}
+\end{column}
+\begin{column}{.415\linewidth}
+\small
+A contract lasting two years had \textbf{0.24 times} the fitted churn odds of a monthly contract, holding other inputs fixed.
+
+Fibre customers had \textbf{2.96 times} the fitted odds for DSL.
+
+Customers choose plans for different reasons. These comparisons cannot tell us what would happen if a customer switched plans.
+\end{column}
+\end{columns}
+\take{I would ask customers about these differences before recommending a change in price or service.}
+\end{frame}
+
+\begin{frame}{What I would test before using the rankings}
+\small
+\textbf{IBM.} I would keep logistic regression for its interpretability. Changing the class weights left 278 of 282 accounts on the list. The forest replaced 40 accounts and found five more churners. The sampling interval allowed either model to lead.
+
+\textbf{Operator data.} I would test the forest on a later cohort. At the same contact budget its precision advantage ranged from 6.3 to 19.4 percentage points across the central 95\% of paired bootstrap results.
+
+\textbf{Next experiment.} Freeze inputs before scoring and check missed cases by contract and tenure. Within each risk group, randomly assign customers to a support call or usual service. Compare cancellations and costs after three months.
+
+\take{The current study measures whom the team can reach. A controlled trial would establish how many customers a call can retain.}
+\noteof{Uncertainty uses 2,000 paired draws of IBM accounts or UCI profiles. The report includes sources, assumptions and full methods.}
+\end{frame}
+\end{document}

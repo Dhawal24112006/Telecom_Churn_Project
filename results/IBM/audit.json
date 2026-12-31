@@ -1,0 +1,41 @@
+{
+  "rows": 7043,
+  "columns": 21,
+  "repeated_rows": 0,
+  "blanks_imputed_zero": 11,
+  "features": 19,
+  "distinct_profiles": 7003,
+  "positives": 1869,
+  "prevalence": 0.2653698707936959,
+  "train": 5634,
+  "test": 1409,
+  "train_positive": 1495,
+  "test_positive": 374,
+  "shared_profiles": 12,
+  "selected": "Logistic",
+  "threshold": 0.56,
+  "references": {
+    "gender": "Female",
+    "SeniorCitizen": "No",
+    "Partner": "No",
+    "Dependents": "No",
+    "PhoneService": "No",
+    "MultipleLines": "No",
+    "InternetService": "DSL",
+    "OnlineSecurity": "No",
+    "OnlineBackup": "No",
+    "DeviceProtection": "No",
+    "TechSupport": "No",
+    "StreamingTV": "No",
+    "StreamingMovies": "No",
+    "Contract": "Month-to-month",
+    "PaperlessBilling": "No",
+    "PaymentMethod": "Bank transfer (automatic)"
+  },
+  "sd": {
+    "tenure": 24.56656301538815,
+    "MonthlyCharges": 30.135430576006627,
+    "TotalCharges": 2279.001996496138
+  },
+  "intercept": -0.6747467044424029
+}

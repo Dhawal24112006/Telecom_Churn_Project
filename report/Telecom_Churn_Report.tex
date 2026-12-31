@@ -1,0 +1,202 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx,booktabs,textcomp,xcolor,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={Dhawal},pdftitle={Predicting Customer Churn in a Telecom Company Using Classification}}
+\graphicspath{{../figures/publication/}}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=2em
+\newcommand{\graph}[3]{\begin{figure}[!ht]\centering\includegraphics[width=.98\columnwidth]{#1.pdf}\caption{#2}\label{#3}\end{figure}}
+\renewcommand{\arraystretch}{1.17}
+\usepackage{etoolbox}
+\patchcmd{\abstract}{---\relax}{.\enspace}{}{}
+\patchcmd{\IEEEkeywords}{---\relax}{.\enspace}{}{}
+\begin{document}
+\title{Predicting Customer Churn in a Telecom Company Using Classification}
+\author{\IEEEauthorblockN{Dhawal}
+\IEEEauthorblockA{EE24BTECH11015\\Machine Learning Term Project, 2026}}
+\maketitle
+\begin{abstract}
+If a telecom retention team can call one customer in five, which customers should it choose? I compared logistic regression and a random forest on the IBM telecom sample and repeated the experiment on records from an Iranian operator. In the IBM test set, a list of 282 accounts ranked by logistic regression contained 187 of the 374 customers who left. Randomly choosing 282 monthly subscribers would have found about 120. The forest found 192, a small difference relative to sampling uncertainty. On the operator data, the forest found 93 churners in 127 calls, compared with 75 for logistic regression. A closer look at the IBM list revealed a limitation. Every account on it had a monthly contract. A team relying on this list would overlook all 45 departures among customers with longer contracts.
+\end{abstract}
+\begin{IEEEkeywords}
+customer churn, classification, logistic regression, random forest, probability calibration
+\end{IEEEkeywords}
+
+\section{Introduction}
+A customer who cancels a telecom subscription is said to churn. A retention team might offer help with a service problem or suggest a more suitable plan. Its first decision is whom to contact. Calling everyone takes time and may inconvenience people who have no intention of leaving.
+
+One simple approach is to call subscribers on monthly contracts. In the IBM development sample, 1,326 of the 3,102 monthly subscribers left. The churn rate fell to 11.1\% for annual contracts and 2.9\% for contracts lasting two years. The difficulty is that 1,776 monthly subscribers stayed. Contract type identifies a broad group, but gives no order in which to call its members.
+
+\graph{contracts}{IBM development data. The monthly, annual and two year groups contained 3,102, 1,173 and 1,359 customers respectively.}{fig:contract}
+
+This observation motivated three questions. Can billing, tenure and service information improve the call list over a simple contract rule? Does weighting the minority class help once both models face the same limit on calls? Which associations explain the ranking, and how closely do the scores reflect observed churn?
+
+\subsection{Related work}
+Ahmad, Jafar and Aljoumaa studied churn at SyriaTel using tree models and information from calling networks \cite{ahmad}. Neither dataset here includes a network of calls between named customers. Their results motivate a test for nonlinear relationships, though their scores cannot serve as a direct benchmark for this study.
+
+Sikri et al. compared approaches to balancing telecom data \cite{sikri}. I kept the customer mix intact and varied the weight each observation received during training. Saito and Rehmsmeier showed why precision and recall deserve attention when one outcome is uncommon \cite{saito}. A false alarm here consumes a call. That makes precision at a fixed budget particularly easy to interpret.
+
+\section{Materials and Methods}
+\subsection{Two distinct prediction settings}
+IBM describes its sample company as fictional \cite{ibm}. The file contains one row for each of 7,043 customers. Its label records whether the customer left in the last month. The file does not establish that every attribute was available before the decision to leave. The IBM experiment therefore measures how well the attributes identify recorded departures.
+
+I included the UCI Iranian Churn dataset to examine the same question using actual operator records \cite{uci}. The operator aggregated predictors over the first nine months and recorded churn at the end of month twelve. This leaves three months for planning. I trained each model separately on each dataset. The features and label timing differ, so the UCI experiment cannot establish how an IBM model would perform at a new company.
+
+\begin{table}[!ht]\centering
+\caption{Sample composition and partition sizes}\label{tab:data}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Measure & IBM & UCI\\\midrule
+Customers & 7,043 & 3,150\\
+Churners & 1,869 & 495\\
+Churn rate & 26.54\% & 15.71\%\\
+Raw columns & 21 & 14\\
+Predictors before encoding & 19 & 10\\
+Development rows (churners)&5,634 (1,495)&2,515 (394)\\
+Test rows (churners)&1,409 (374)&635 (101)\\\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Cleaning and choice of predictors}
+I removed the unique customer identifier from IBM and converted total charges from text to numbers. All eleven blanks belonged to customers with zero months of tenure. I assigned zero accrued charges to these rows. A missing bill on an established account would have required different treatment.
+
+An account without internet service cannot subscribe to online security. I coded the extra service as absent while keeping internet service as a separate field. The same rule applies to multiple lines and phone service. This avoids encoding the same absence across several columns. The remaining fields cover tenure, monthly and total charges, household characteristics, services, contract terms and payment arrangements.
+
+For UCI, I retained call failures, subscription length, charge band, call duration, call frequency, text message frequency, distinct numbers called, complaints, age group and tariff. I omitted activity status because inactivity may closely resemble the outcome. I also excluded customer value because its derivation was unclear, and retained age group instead of including both age fields.
+
+\subsection{Splitting and guarding against leakage}
+I used a stratified 80\% development and 20\% test split for IBM. For UCI, 300 rows repeated earlier rows exactly. Removing them would assume that identical records always describe the same individual. Keeping them on opposite sides of a split could reward memorisation. I kept all records and grouped identical values of the ten retained inputs into 2,826 profiles. The first of five shuffled stratified group folds formed the UCI test set. No profile appeared on both sides.
+
+Within each development set I used five stratified folds, preserving the UCI groups. In each round I fitted the preprocessing pipeline and classifier on four folds, then scored the fifth. This gave every development customer a score from a model that had not seen that customer during fitting. Splitting and model training used seed 42.
+
+I standardised numeric inputs with the mean and standard deviation of the fitting rows. I encoded each categorical variable as indicators with its first category omitted as the reference. In UCI I treated tariff, complaints and age group as categories and charge band as an ordered number. All transformations that learned parameters were fitted inside the pipeline.
+
+\subsection{Models and choice of operating point}
+Logistic regression assigns a score $s$ with
+\begin{equation}
+\operatorname{logit}(s)=\beta_0+\sum_{j=1}^{p}\beta_j x_j .
+\end{equation}
+The model used an L2 penalty with $C=1$ and the limited memory BFGS solver. For a unit change in $x_j$, the fitted odds multiply by $\exp(\beta_j)$ when the other inputs remain fixed. The forest averaged 300 trees, each limited to depth eight with at least five observations in a leaf. At each split the number of candidate inputs was the square root of the encoded feature count, rounded down.
+
+Both primary models assigned each example of class $c$ weight $n/(2n_c)$, where $n_c$ is the class count among the $n$ fitting rows. An unweighted logistic model provided a comparison. To favour a model I could explain, I chose logistic regression unless the forest gained more than 0.005 in mean validation area under the receiver operating characteristic curve (ROC AUC). This tolerance expresses a preference for interpretability. It is not a significance test.
+
+For the selected model I compared 91 cutoffs from 0.05 to 0.95 at intervals of 0.01. I maximised F1 on the pooled validation scores and broke ties in favour of fewer calls. I then fitted the final models on all development records. The test labels played no role in choosing the model or cutoff.
+
+\subsection{What counts as success?}
+ROC AUC measures how often a churner ranks above a customer who stayed, with ties receiving half credit. Average precision (AP) summarises precision as recall increases. For true positives $TP$, false positives $FP$ and missed churners $FN$, the decision metrics are
+\begin{equation}
+P=\frac{TP}{TP+FP},\quad R=\frac{TP}{TP+FN},\quad
+F_1=\frac{2PR}{P+R}.
+\end{equation}
+Precision $P$ answers how many flags were correct. Recall $R$ answers what fraction of all churners the list captured. I also tested a nominal capacity of one fifth of the test set, rounding up and resolving score ties by source row. This is a study assumption. The datasets contain no actual staffing limit.
+
+\section{Results}
+\subsection{Which models did validation select?}
+The mean validation AUC gap was 0.0016 for IBM and 0.0389 for UCI. The rule therefore selected balanced logistic regression for IBM and the balanced forest for UCI. Table~\ref{tab:rank} gives the variation across validation folds and the final ranking results.
+
+\begin{table}[!ht]\centering
+\caption{Balanced classifiers across five folds and on the test sets}\label{tab:rank}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Data&Model&Fold AUC (mean $\pm$ SD)&Test AUC&Test AP\\\midrule
+IBM&Logistic&$0.8459\pm0.0139$&0.842&0.634\\
+IBM&Forest&$0.8475\pm0.0127$&0.846&0.656\\
+UCI&Logistic&$0.9290\pm0.0081$&0.927&0.745\\
+UCI&Forest&$0.9679\pm0.0064$&0.973&0.872\\\bottomrule
+\end{tabular*}
+\end{table}
+
+\graph{IBM_precision}{IBM test precision at different recall levels. The dotted line shows the churn rate of 26.54\%. The curves overlap across much of the range.}{fig:pr}
+\subsection{Class weighting and the number of calls}
+Predicting that every IBM customer would stay produced 73.5\% accuracy while finding none of the 374 churners. At a cutoff of 0.50, unweighted logistic regression reached 80.6\% accuracy and found 208 churners. Weighting raised that count to 294, but it also increased false alarms from 108 to 286. The forest found the same 294 with 33 fewer false alarms.
+
+\begin{table}[!ht]\centering
+\caption{IBM test decisions at common and individually tuned cutoffs}\label{tab:cut}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Model & Cutoff & Calls & Precision & Recall & F1\\\midrule
+Unweighted logistic &0.50&316&0.658&0.556&0.603\\
+Balanced logistic &0.50&580&0.507&0.786&0.616\\
+Balanced forest &0.50&547&0.537&0.786&0.638\\\midrule
+Unweighted logistic &0.29&552&0.516&0.762&0.616\\
+Balanced logistic &0.56&531&0.525&0.746&0.617\\
+Balanced forest &0.54&491&0.552&0.725&0.627\\\bottomrule
+\end{tabular*}
+\end{table}
+
+The selected IBM cutoff was 0.56. Moving from 0.50 to 0.56 saved 49 calls, of which 34 would have been false alarms and 15 would have reached churners. I then repeated the same validation search for every classifier. With separate cutoffs, the two logistic models had almost identical F1 scores (Table~\ref{tab:cut}). Much of the difference at 0.50 came from where the decision boundary fell.
+
+\begin{table}[!ht]\centering
+\caption{Test confusion counts at the selected cutoffs}\label{tab:cm}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Model & Actual outcome & No call & Call\\\midrule
+IBM logistic, 0.56&Stayed&783&252\\
+&Churned&95&279\\\midrule
+UCI forest, 0.58&Stayed&502&32\\
+&Churned&8&93\\\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{What changes when only 282 calls are possible?}
+The IBM decision threshold would flag 531 accounts. With only 282 calls, the team must rank accounts instead. A random list would contain $282\times374/1409=74.9$ churners on average. A more demanding comparison draws from the 773 monthly subscribers, 329 of whom left. This strategy would find $282\times329/773=120.0$ on average.
+
+\graph{budget}{Churners reached with the same IBM call budget. The first two bars are expectations under random sampling. The last two count recorded churners in the model lists.}{fig:budget}
+
+Balanced logistic regression identified 187 churners, about 67 more than sampling monthly accounts. It reached half of all churners while using roughly one fifth of the contact list. The unweighted fit also found 187. The forest reached 192.
+
+I checked which accounts appeared on the logistic list. All 282 had monthly contracts. Their churn rate was 66.3\%, compared with 28.9\% among the other 491 monthly subscribers. The model distinguished risk within the group, but it missed all 36 departures among annual subscribers and all nine among customers with contracts lasting two years.
+
+\subsection{Operator records and sensitivity to complaints}
+At its selected cutoff of 0.58, the UCI forest found 93 of 101 churners, with precision 0.744, recall 0.921, F1 of 0.823 and accuracy 93.7\%. A rule that flagged only customers with complaints had higher precision (0.788) but reached just 41 churners. At a fixed 127 calls the forest found 93 churners compared with 75 for balanced logistic regression.
+
+Complaints deserved closer inspection. In development, 159 of 189 customers with a complaint left, compared with 235 of 2,326 without one. To remove this feature fairly, I grouped customers by the nine remaining inputs and trained two forests on the same revised split. On its 628 test rows, removing complaints lowered AUC from 0.984 to 0.967 and AP from 0.913 to 0.798. These results should be compared within this check because the test rows changed.
+
+\subsection{Uncertainty in the contact list}
+I drew 2,000 paired bootstrap samples, resampling accounts for IBM and whole profiles for UCI. Both models ranked the same draw and filled the top fifth again. The middle 95\% of the IBM precision differences ranged from a 2.5 percentage point advantage for logistic regression to a 4.6 point advantage for the forest. For UCI the forest led by 6.3 to 19.4 points. These intervals describe test sampling variation for fixed fits. They do not measure how retraining on a new cohort would change performance.
+
+\subsection{Do the scores estimate the chance of churn?}
+Following Van Calster et al. \cite{cal}, I compared mean predicted risk with the observed frequency and checked agreement within score groups. I fitted a logistic calibration map to the development predictions made on held out folds. The map used an intercept and a positive slope on the original log odds. This changed the probability estimates while preserving their order. All earlier thresholds refer to the original scores.
+
+\graph{IBM_calibration}{IBM balanced logistic regression. Each point represents about 141 test accounts. The diagonal indicates agreement between the mean estimate and the observed churn rate.}{fig:cal}
+
+The IBM logistic scores averaged 41.58\% against observed churn of 26.54\%. Recalibration brought the mean to 26.71\%. The Brier score, the mean squared error of probability estimates against binary outcomes, fell from 0.1685 to 0.1381. Unweighted logistic regression already scored 0.1379 without recalibration.
+
+The UCI forest's Brier score fell from 0.0755 to 0.0467. Agreement still varied across groups. In one group of 62 customers the adjusted estimate averaged 20.8\%, yet only five customers left. These checks reuse the original holdouts and should be viewed as exploratory.
+
+\section{Discussion}
+\subsection{Interpreting the fitted associations}
+For the IBM logistic model, contracts lasting two years had fitted odds of churn 0.24 times those of monthly contracts, holding other encoded inputs fixed. Fibre service had 2.96 times the fitted odds for DSL. These relationships suggest questions to ask customers about service and pricing. They cannot establish what would happen if the company changed someone's plan.
+
+\graph{odds}{Selected IBM logistic odds ratios. A value of one indicates equal fitted odds. The tenure change is one training standard deviation. Bank transfer refers to automatic payment.}{fig:odds}
+
+Monthly charges illustrate why interpretation needs care. The fitted odds ratio was 0.69 for an increase of one standard deviation. The model holds tenure and cumulative charges fixed, although both relate to monthly spending. That is an unusual comparison. It would be a mistake to conclude that raising prices would improve retention.
+
+\subsection{Learning and limitations}
+At 0.50, class weighting appeared to give logistic regression a large recall advantage. At a fixed budget both fits found 187 churners. I compared the actual account lists to see why. They shared 278 of 282 accounts. Each set of four unique accounts contained two churners. Here weighting mainly changed how many people crossed a fixed cutoff.
+
+The forest gave a different picture. It shared 242 accounts with balanced logistic regression. Of the 40 people it left out, 20 churned. Of the 40 it added, 25 churned. The net gain of five therefore hides a change in who would receive a call. This is why I would inspect both the counts and the accounts behind them.
+
+The monthly contract result raised a second issue. A useful ranking can leave a whole group unrepresented. Before recommending it, I would examine the costs of missed cases by contract, tenure and demographic group. IBM has no confirmed prediction lead time. UCI has a planning interval but covers just one operator. Neither experiment tests a later cohort.
+
+\section{Conclusion and Future Work}
+For the IBM sample I would use logistic regression to explain risk and prioritise a limited call list. The forest's five extra hits were too few to establish a reliable advantage. For the operator records I would carry the forest forward to a test on a later period.
+
+The next study should fix a prediction date, restrict features to information available on that date and evaluate the following months. I would then randomly assign eligible customers within risk bands to outreach or usual service. Comparing cancellations and costs between those groups would show whether the calls actually prevented departures. This study can count churners reached, but it cannot count customers saved.
+
+\subsection*{Reproducibility}
+The accompanying archive contains both raw tables, the four articles, the executed notebook and the Python scripts. The scripts reproduce the fold assignments, fitted scores and all contact lists. I used Python 3.12.16 and version 1.8.0 of the sklearn library. The two contact rules and the final error counts can be checked directly against the exported decisions.
+
+\begin{thebibliography}{00}
+\bibitem{ahmad} A. K. Ahmad, A. Jafar and K. Aljoumaa, \href{https://doi.org/10.1186/s40537-019-0191-6}{Customer churn prediction in telecom using machine learning in big data platform}, \emph{Journal of Big Data}, vol. 6, art. 28, 2019.
+\bibitem{sikri} A. Sikri, R. Jameel, S. M. Idrees and H. Kaur, \href{https://doi.org/10.1038/s41598-024-63750-0}{Enhancing customer retention in telecom industry with machine learning driven churn prediction}, \emph{Scientific Reports}, vol. 14, art. 13097, 2024.
+\bibitem{saito} T. Saito and M. Rehmsmeier, \href{https://doi.org/10.1371/journal.pone.0118432}{The precision recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets}, \emph{PLOS ONE}, vol. 10, art. e0118432, 2015.
+\bibitem{ibm} IBM, \href{https://www.ibm.com/docs/en/cognos-analytics/12.1.x?topic=samples-telco-customer-churn}{\emph{Telco customer churn}}, Cognos Analytics sample description and \href{https://github.com/IBM/telco-customer-churn-on-icp4d/blob/master/data/Telco-Customer-Churn.csv}{customer data file}.
+\bibitem{uci} UCI Machine Learning Repository, \emph{Iranian Churn}, 2020. \href{https://doi.org/10.24432/C5JW3Z}{doi: 10.24432/C5JW3Z}.
+\bibitem{cal} B. Van Calster et al., \href{https://doi.org/10.1186/s12916-019-1466-7}{Calibration: the Achilles heel of predictive analytics}, \emph{BMC Medicine}, vol. 17, art. 230, 2019.
+\end{thebibliography}
+\end{document}
